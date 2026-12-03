@@ -1,29 +1,42 @@
 # AI Fall Detection System | DEPI Graduation Project 2026
 
-An academic prototype that analyzes video using pose/keypoint features and machine learning to identify events that may be consistent with a fall.
+An academic computer-vision prototype that analyzes video and identifies events that may be consistent with a fall. It combines human-pose keypoints, engineered temporal features, and a machine-learning classifier, with a Streamlit interface for recorded-video analysis.
 
-> **Safety note:** This is a research/demo prototype, not a medical device. It does not diagnose fainting, loss of consciousness, or any medical condition. It may miss events or generate false alerts and must not be used as the sole means of monitoring a person.
+> **Safety:** This is a research/demo prototype, not a medical device or emergency service. It can miss falls or generate false alerts. It does not diagnose fainting, loss of consciousness, or any medical condition, and must never be the sole means of monitoring a person.
 
-## Project overview
+## What it does
 
-The project includes:
-- A Streamlit application for uploading and analyzing recorded videos.
-- Pose estimation and keypoint-based feature extraction.
-- A scikit-learn model for fall-event classification.
-- Annotated video and event summaries.
-- Alerting components for configured notification channels.
-- AWS storage/deployment components using Amazon S3 and Amazon EC2.
+1. Accepts a short recorded video through Streamlit.
+2. Uses YOLO pose estimation to detect people and extract body keypoints.
+3. Builds temporal features from keypoint sequences.
+4. Applies the trained classifier and event-confirmation logic.
+5. Displays event details and an annotated video.
+6. Can play a browser alarm and send configured Telegram / Amazon SNS notifications.
 
-## Processing workflow
+## Architecture
 
-1. The user uploads a video through the Streamlit interface.
-2. The runtime processes sampled frames and extracts pose landmarks.
-3. Shared feature-processing logic converts keypoints into model features.
-4. The trained model classifies windows and the event logic confirms potential fall events.
-5. The app displays the analysis and annotated video.
-6. When configured, alert components can play an alarm and send notifications.
+```text
+Video upload
+    |
+    v
+YOLOv8 Pose -> Person tracking -> Keypoint sequences
+                                      |
+                                      v
+                           Feature engineering
+                                      |
+                                      v
+                         Trained ML classifier
+                                      |
+                                      v
+                         Event confirmation logic
+                                      |
+                    +-----------------+-----------------+
+                    |                 |                 |
+                 Streamlit        Browser alarm    Telegram / SNS
+               results/video       (optional)       (optional)
+```
 
-## Repository contents
+## Repository structure
 
 ```text
 DEPI-Project-2026/
@@ -32,8 +45,9 @@ DEPI-Project-2026/
 ├── fall_features.py
 ├── fall_runtime.py
 ├── requirements.txt
-├── Fall_Detection_AWS_Training.ipynb.ipynb
+├── Fall_Detection_AWS_Training.ipynb
 ├── README.md
+├── .env.example
 ├── .gitignore
 └── artifacts/
     ├── artifact_hashes.json
@@ -45,20 +59,34 @@ DEPI-Project-2026/
     └── training_metadata.json
 ```
 
-The training notebook documents the model-development workflow. The JSON files in `artifacts/` contain model/configuration metadata. Large binary model files, pose-estimation weights, raw datasets, and sample videos are intentionally not stored in this repository; obtain the required runtime artifacts from the project's configured storage before running inference.
+- `Fall_Detection_AWS_Training.ipynb` documents the training and evaluation workflow.
+- `artifacts/` contains the model's feature/event configuration, class mapping, and evaluation metadata.
+- Large model binaries, YOLO weights, datasets, and private/sample videos are intentionally excluded from Git. The app requires the trained `model.joblib` under `artifacts/` and `yolov8n-pose.pt` in the repository root (or the paths configured in the code).
 
-## Technology stack
+## Evaluation snapshot
 
-- **Language:** Python
-- **Machine learning:** scikit-learn
-- **Computer vision / pose estimation:** OpenCV and Ultralytics
-- **Application:** Streamlit
-- **Cloud:** Amazon S3 and Amazon EC2
-- **Notifications:** Telegram/email in the application; Amazon SNS and browser alarm support in the notebook alert workflow
+The checked-in `artifacts/evaluation_metrics.json` reports the following held-out test results:
 
-## Run the application
+| Evaluation level | Metric | Result |
+|---|---:|---:|
+| Window-level | Accuracy | 95.46% |
+| Window-level | Precision | 99.81% |
+| Window-level | Recall | 88.76% |
+| Window-level | F1 score | 93.96% |
+| Video/event-level | Precision | 100.00% |
+| Video/event-level | Recall | 81.58% |
 
-These steps assume that the required model and pose-estimation files have been obtained and placed at the paths expected by the application.
+**Interpretation:** Video/event-level recall means some fall videos were missed; the reported 100% precision is based on this particular test split and does not guarantee zero false alerts in real-world use. The metadata also notes weak window labels and the absence of clinical validation. These are experimental results, not a safety guarantee.
+
+## Requirements
+
+- Python version compatible with the pinned scientific packages (Python 3.10 is used in the training metadata).
+- CPU/GPU-capable environment for Ultralytics pose inference; CPU inference may be slow.
+- The trained model file `artifacts/model.joblib`.
+- YOLO pose weights `yolov8n-pose.pt`.
+- Optional AWS permissions and notification configuration if using Amazon SNS.
+
+## Run locally
 
 1. Clone the repository:
 
@@ -85,19 +113,43 @@ These steps assume that the required model and pose-estimation files have been o
    source .venv/bin/activate
    ```
 
-3. Install dependencies and start Streamlit:
+3. Install dependencies:
 
    ```bash
    pip install -r requirements.txt
+   ```
+
+4. Obtain the model and pose weights from the project's authorized artifact storage and place them at the paths listed above. Do not commit these large binaries or share private videos publicly.
+
+5. Copy `.env.example` to `.env` and fill in only the notification settings you intend to use. Then start the app:
+
+   ```bash
    streamlit run app.py
    ```
 
-## Configuration and security
+The application can also read values from Streamlit secrets. Never commit a real `.env` or `.streamlit/secrets.toml`.
 
-- Configure notification settings using environment variables or Streamlit secrets as expected by the application.
-- Never commit `.env` files, AWS access keys, Telegram bot tokens, email passwords, private keys, or personal data.
-- Do not upload private/raw videos or large source datasets to this repository.
-- Keep model files and other large deployment artifacts in the configured storage location and retrieve them securely when needed.
+## Configuration
+
+| Variable | Purpose |
+|---|---|
+| `TELEGRAM_BOT_TOKEN` | Telegram bot token (optional) |
+| `TELEGRAM_CHAT_IDS` | Comma-separated recipient chat IDs (optional) |
+| `SNS_TOPIC_ARN` | Existing Amazon SNS topic ARN (optional) |
+| `AWS_REGION` | AWS region for the SNS topic (optional; AWS SDK credentials/role are configured separately) |
+
+For AWS, prefer an EC2 instance profile / IAM role or another secure credential provider. Do not put AWS access keys in source code, notebook cells, screenshots, or Git.
+
+## Alerts: important behavior
+
+- Telegram reports the number of successful API deliveries returned by Telegram.
+- The app's SNS result indicates whether SNS accepted the publish request; it does **not** confirm that a subscriber received or read the message.
+- Notification delivery depends on valid configuration, IAM permissions, network access, and active SNS subscriptions.
+- Always test notification channels with the app's test-alert button before a demonstration.
+
+## Dataset and reproducibility
+
+The training metadata records 4,614,582 keypoint rows and a video-level split. The raw dataset is not included because of its size and potential privacy considerations. See `artifacts/training_metadata.json` and `artifacts/evaluation_metrics.json` for the recorded experiment configuration and metrics.
 
 ## Team
 
@@ -110,4 +162,4 @@ These steps assume that the required model and pose-estimation files have been o
 
 ## Disclaimer
 
-This project is an academic prototype for computer-vision research and demonstration. It can produce false positives or miss falls. It is not a substitute for direct human supervision, emergency services, clinical assessment, or a certified safety system.
+This project is an academic prototype for computer-vision research and demonstration. It is not clinically validated, may produce false positives or false negatives, and is not a substitute for direct human supervision, emergency services, clinical assessment, or a certified safety system.
