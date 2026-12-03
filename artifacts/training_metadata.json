@@ -1,0 +1,60 @@
+{
+  "run_id": "20261202T220457Z",
+  "created_utc": "2026-12-02T22:13:57.493133Z",
+  "seed": 42,
+  "versions": {
+    "python": "3.10.20",
+    "numpy": "2.2.6",
+    "pandas": "2.3.3",
+    "sklearn": "1.7.2",
+    "joblib": "1.6.0",
+    "pyarrow": "25.0.1"
+  },
+  "dataset": {
+    "manifest": {
+      "csv_name": "all_stand_keypoints_full.csv",
+      "local_path": "/home/ec2-user/SageMaker/fall_detection_work/data/all_stand_keypoints_full.csv",
+      "size_bytes": 451651099,
+      "sha256": "7249e8e4eead5e8b959b28a5e1d832ee51a2ee23b691921bef247f55cb75493f",
+      "source": "s3-source",
+      "s3_uri": "s3://fall-detection-grad-2026-mike/fall-detection-grad-2026-mike/raw/all_stand_keypoints_full.csv",
+      "verified_by_redownload": true
+    },
+    "rows": 4614582,
+    "videos_total": 2030,
+    "videos_eligible": 1500,
+    "videos_excluded": 530,
+    "videos_with_usable_windows": 1492,
+    "windows_used": 18126,
+    "windows_per_split": {
+      "train": 12385,
+      "test": 2974,
+      "val": 2767
+    }
+  },
+  "exclusion_summary": {
+    "multi_person_suspected": 530
+  },
+  "no_sampling_applied": true,
+  "split": {
+    "fracs": [
+      0.7,
+      0.15,
+      0.15
+    ],
+    "level": "video (video_id = source_file|L<label>; split by base video ID)",
+    "id_logic": "videoid-v2:source_file|L<label>"
+  },
+  "classifier": "ExtraTreesClassifier(class_weight='balanced_subsample', min_samples_leaf=2,\n                     n_estimators=300, n_jobs=1, random_state=42)",
+  "execution_environment": {
+    "aws": {
+      "identity_ok": true,
+      "region": "us-east-1",
+      "s3_bucket_ok": true,
+      "sns_listable": false,
+      "sns_topic_ok": null,
+      "lab_role": true
+    },
+    "cpu": 4
+  }
+}

@@ -1,0 +1,11 @@
+.env
+venv/
+venv311/
+__pycache__/
+*.py[cod]
+*.log
+*.joblib
+*.pkl
+*.pt
+samples/*.mp4
+artifacts/*.csv

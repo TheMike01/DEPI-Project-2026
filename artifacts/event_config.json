@@ -1,0 +1,35 @@
+{
+  "threshold": 0.85,
+  "min_consecutive": 3,
+  "reset_consecutive": 3,
+  "require_down": true,
+  "down_min": 2,
+  "confirm_horizon": 12,
+  "up_exit_windows": 2,
+  "target_fps": 30.0,
+  "posture": {
+    "down_torso_deg": 55.0,
+    "down_gap_max": 0.6,
+    "down_gap_tilted_max": 1.2,
+    "down_aspect_min": 1.2,
+    "stay_torso_deg": 35.0,
+    "stay_gap_max": 1.0,
+    "stay_gap_tilted_max": 1.5,
+    "stay_aspect_min": 0.9,
+    "down_exit_windows": 2,
+    "up_torso_deg": 35.0,
+    "up_gap_min": 1.3
+  },
+  "feature_version": "fv4-knee-fallback-rearm",
+  "relabel": {
+    "fall_videos": 759,
+    "onset_found": 651,
+    "onset_not_found": 108,
+    "windows_relabelled": 495
+  },
+  "cooldown_seconds": 10.0,
+  "time_unit_for_training_eval": "frames",
+  "fbeta": 2.0,
+  "tuned_on": "validation videos only",
+  "note": "score is an UNCALIBRATED model output; threshold is a validation-derived operating point, not a universal optimum"
+}
