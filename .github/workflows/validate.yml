@@ -1,0 +1,33 @@
+name: Repository checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Check Python syntax
+        run: python -m compileall -q app.py fall_alerts.py fall_features.py fall_runtime.py
+      - name: Validate JSON and notebook structure
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          for path in Path("artifacts").glob("*.json"):
+              json.loads(path.read_text(encoding="utf-8"))
+              print(f"Valid JSON: {path}")
+
+          notebook = json.loads(Path("Fall_Detection_AWS_Training.ipynb").read_text(encoding="utf-8"))
+          assert notebook.get("nbformat") == 4
+          assert isinstance(notebook.get("cells"), list)
+          print(f"Valid notebook: {len(notebook['cells'])} cells")
+          PY
