@@ -1,11 +1,39 @@
+# Secrets and local configuration
 .env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Python environments and caches
 venv/
-venv311/
+venv*/
+.venv/
 __pycache__/
 *.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Logs and temporary outputs
 *.log
+*.tmp
+*.mp4
+*.mov
+*.avi
+*.wav
+
+# Model weights and serialized models
 *.joblib
 *.pkl
 *.pt
-samples/*.mp4
+*.onnx
+
+# Datasets and generated artifacts
+data/
+datasets/
 artifacts/*.csv
+artifacts/*.parquet
+
+# Local IDE / OS files
+.DS_Store
+Thumbs.db
+.vscode/
