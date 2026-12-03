@@ -13,6 +13,16 @@ An academic computer-vision prototype that analyzes video and identifies events 
 5. Displays event details and an annotated video.
 6. Can play a browser alarm and send configured Telegram / Amazon SNS notifications.
 
+## Application screenshots
+
+### Streamlit application
+
+![Fall Detection application interface](docs/screenshots/app_interface.png)
+
+### Fall detection result
+
+![Fall detection analysis result](docs/screenshots/fall_detected.png)
+
 ## Architecture
 
 ```text
@@ -49,6 +59,10 @@ DEPI-Project-2026/
 ├── README.md
 ├── .env.example
 ├── .gitignore
+├── docs/
+│   └── screenshots/
+│       ├── app_interface.png
+│       └── fall_detected.png
 └── artifacts/
     ├── artifact_hashes.json
     ├── class_mapping.json
@@ -61,6 +75,7 @@ DEPI-Project-2026/
 
 - `Fall_Detection_AWS_Training.ipynb` documents the training and evaluation workflow.
 - `artifacts/` contains the model's feature/event configuration, class mapping, and evaluation metadata.
+- `docs/screenshots/` contains representative screenshots of the running application.
 - Large model binaries, YOLO weights, datasets, and private/sample videos are intentionally excluded from Git. The app requires the trained `model.joblib` under `artifacts/` and `yolov8n-pose.pt` in the repository root (or the paths configured in the code).
 
 ## Evaluation snapshot
