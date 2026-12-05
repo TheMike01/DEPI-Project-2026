@@ -1,0 +1,9 @@
+184-194-29-16.sslip.io {
+    @recv path /phone /live /live/* /ws/camera /api/live/* /health
+    handle @recv {
+        reverse_proxy localhost:8000
+    }
+    handle {
+        reverse_proxy localhost:8501
+    }
+}
