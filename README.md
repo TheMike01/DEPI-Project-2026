@@ -1,170 +1,256 @@
-# AI Fall Detection System | DEPI Graduation Project 2026
+# AI Fall Detection System
+### DEPI Graduation Project · 2026
 
-An academic computer-vision prototype that analyzes video and identifies events that may be consistent with a fall. It combines human-pose keypoints, engineered temporal features, and a machine-learning classifier, with a Streamlit interface for recorded-video analysis.
+<p align="center">
+  <strong>Real-time fall-event monitoring using human pose estimation, temporal machine learning, and a phone camera.</strong>
+</p>
 
-> **Safety:** This is a research/demo prototype, not a medical device or emergency service. It can miss falls or generate false alerts. It does not diagnose fainting, loss of consciousness, or any medical condition, and must never be the sole means of monitoring a person.
+<p align="center">
+  <a href="https://github.com/TheMike01/DEPI-Project-2026/actions/workflows/validate.yml"><img src="https://github.com/TheMike01/DEPI-Project-2026/actions/workflows/validate.yml/badge.svg?branch=main" alt="Repository checks"></a>
+  <img src="https://img.shields.io/badge/Python-3.11-blue?logo=python&logoColor=white" alt="Python 3.11">
+  <img src="https://img.shields.io/badge/AWS-EC2%20%7C%20SNS-orange?logo=amazonaws&logoColor=white" alt="AWS">
+  <img src="https://img.shields.io/badge/Interface-Streamlit-red?logo=streamlit&logoColor=white" alt="Streamlit">
+  <img src="https://img.shields.io/badge/Status-Academic%20Prototype-informational" alt="Academic prototype">
+</p>
 
-## What it does
+> **Important safety notice**  
+> This is an academic research and demonstration prototype, not a medical device, certified alarm, or emergency-response service. It can miss falls and generate false alerts. It does not diagnose fainting, loss of consciousness, or any medical condition. Never use it as the only means of monitoring a person or replace direct supervision or emergency services.
 
-1. Accepts a short recorded video through Streamlit.
-2. Uses YOLO pose estimation to detect people and extract body keypoints.
-3. Builds temporal features from keypoint sequences.
-4. Applies the trained classifier and event-confirmation logic.
-5. Displays event details and an annotated video.
-6. Can play a browser alarm and send configured Telegram / Amazon SNS notifications.
+---
 
-## Application screenshots
+## Overview
 
-### Streamlit application
+The project explores an end-to-end computer-vision workflow for identifying video events that may be consistent with a fall. It combines YOLO pose estimation, engineered motion features, a trained Extra Trees classifier, event-confirmation logic, and notification channels.
 
-![Fall Detection application interface](docs/screenshots/app_interface.png)
+The system supports two workflows:
 
-### Fall detection result
+- **Recorded-video analysis:** upload a short clip in the Streamlit dashboard, inspect the analysis, and review the annotated output.
+- **Live phone-camera monitoring:** open a secure camera page on a phone, stream frames to the server, and monitor annotated video and event status from a second browser.
 
-![Fall detection analysis result](docs/screenshots/fall_detected.png)
+## Highlights
 
-## Architecture
+| Capability | What it does |
+|---|---|
+| Recorded-video analysis | Upload MP4, MOV, or AVI clips and review annotated results |
+| Live phone camera | Use a phone's rear camera as a wireless camera over HTTPS and WebSocket |
+| Pose estimation | Extract human body keypoints with YOLO pose |
+| Temporal classification | Apply engineered keypoint features and the trained Extra Trees model |
+| Event confirmation | Track people over time and confirm candidate events before alerting |
+| Live monitoring | View the annotated stream, detection state, people count, FPS, and latency |
+| Notifications | Send Telegram alerts with an evidence snapshot and publish email alerts through Amazon SNS |
+| Browser alarm | Enable an audible alarm in the live monitoring page |
+| Deployment | Run the Streamlit app and FastAPI receiver behind Caddy on an AWS EC2 instance |
 
-```text
-Video upload
-    |
-    v
-YOLOv8 Pose -> Person tracking -> Keypoint sequences
-                                      |
-                                      v
-                           Feature engineering
-                                      |
-                                      v
-                         Trained ML classifier
-                                      |
-                                      v
-                         Event confirmation logic
-                                      |
-                    +-----------------+-----------------+
-                    |                 |                 |
-                 Streamlit        Browser alarm    Telegram / SNS
-               results/video       (optional)       (optional)
+## Live deployment
+
+The EC2 demo is available while its instance and services are running:
+
+- **Main dashboard:** [Open the Fall Detection dashboard](https://184-194-29-16.sslip.io/)
+- **Live monitoring screen:** [Open the live viewer](https://184-194-29-16.sslip.io/live)
+- **Phone camera page:** [Connect a phone camera](https://184-194-29-16.sslip.io/phone)
+- **Receiver health:** [Check receiver status](https://184-194-29-16.sslip.io/health)
+
+To use a phone as the camera:
+
+1. Open the **Phone camera page** on the phone using HTTPS.
+2. Allow browser camera access.
+3. Keep the phone in landscape orientation, approximately 2.5–3 m from the person, with the full body visible.
+4. Tap **Start camera** and keep the browser page open.
+5. Open the **Live monitoring screen** on a laptop or another device to see the annotated stream and system status.
+
+The browser sends JPEG frames through a WebSocket connection. The server limits pose inference rate to protect CPU resources and reconstructs a model-rate timeline between detections. The live processor uses the same feature and event-monitoring pipeline as the recorded-video workflow.
+
+## Screenshots
+
+### Dashboard
+
+![Fall Detection dashboard](docs/screenshots/app_interface.png)
+
+### Recorded-video detection result
+
+![Fall Detection analysis result](docs/screenshots/fall_detected.png)
+
+## System architecture
+
+```mermaid
+flowchart TB
+    subgraph Inputs
+      V[Uploaded video]
+      P[Phone camera]
+    end
+
+    V --> S[Streamlit dashboard]
+    P -->|HTTPS + WebSocket JPEG frames| C[Caddy reverse proxy]
+    C --> R[FastAPI live receiver]
+    S --> Y[YOLO pose estimation]
+    R --> Y
+    Y --> T[Person tracking and keypoints]
+    T --> F[Temporal feature engineering]
+    F --> M[Extra Trees classifier]
+    M --> E[Event confirmation]
+    E --> O[Annotated video and live status]
+    E --> A[Telegram alert + evidence image]
+    E --> N[Amazon SNS email]
+    O --> S
 ```
 
-## Repository structure
+### Main components
+
+- `app.py` — Streamlit dashboard and recorded-video analysis.
+- `receiver.py` — FastAPI endpoints, WebSocket camera ingestion, live viewer, and live notifications.
+- `live_camera.py` — Live pose processing, temporal interpolation, tracking, and event confirmation.
+- `fall_features.py` — Feature generation and artifact loading.
+- `fall_runtime.py` — Pose tracking, model inference, and multi-person event logic.
+- `fall_alerts.py` — Alarm audio and Amazon SNS helpers.
+- `Caddyfile` — HTTPS reverse proxy and routing for the dashboard and receiver.
+- `setup_receiver.sh` — One-time helper for configuring the live receiver on the prepared EC2 layout.
+- `sim_phone.py`, `test_live_camera.py` — Camera simulation and live-processor checks.
+- `Fall_Detection_AWS_Training.ipynb` — Training and evaluation workflow.
+
+## Model evaluation
+
+The following values are taken from the checked-in `artifacts/evaluation_metrics.json` file.
+
+| Evaluation level | Accuracy | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|
+| Window-level test | 95.46% | 99.81% | 88.76% | 93.96% |
+| Video/event-level test | — | 100.00% | 81.58% | — |
+
+**How to interpret these results:** the video/event-level test missed some fall videos. The 100% precision value applies only to this particular held-out test split; it is not a guarantee of zero false alerts in real-world use. The recorded evaluation also notes weak window labels, uncalibrated scores, a single dataset, and no clinical validation.
+
+## Repository layout
 
 ```text
-DEPI-Project-2026/
+.
+├── .github/workflows/validate.yml
+├── .env.example
+├── .gitignore
+├── Caddyfile
+├── Fall_Detection_AWS_Training.ipynb
 ├── app.py
+├── receiver.py
+├── live_camera.py
 ├── fall_alerts.py
 ├── fall_features.py
 ├── fall_runtime.py
 ├── requirements.txt
-├── Fall_Detection_AWS_Training.ipynb
-├── README.md
-├── .env.example
-├── .gitignore
-├── docs/
-│   └── screenshots/
-│       ├── app_interface.png
-│       └── fall_detected.png
-└── artifacts/
-    ├── artifact_hashes.json
-    ├── class_mapping.json
-    ├── evaluation_metrics.json
-    ├── event_config.json
-    ├── feature_config.json
-    ├── keypoint_schema.json
-    └── training_metadata.json
+├── setup_receiver.sh
+├── sim_phone.py
+├── test_live_camera.py
+├── artifacts/
+│   ├── artifact_hashes.json
+│   ├── class_mapping.json
+│   ├── evaluation_metrics.json
+│   ├── event_config.json
+│   ├── feature_config.json
+│   ├── keypoint_schema.json
+│   └── training_metadata.json
+└── docs/
+    └── screenshots/
+        ├── app_interface.png
+        └── fall_detected.png
 ```
 
-- `Fall_Detection_AWS_Training.ipynb` documents the training and evaluation workflow.
-- `artifacts/` contains the model's feature/event configuration, class mapping, and evaluation metadata.
-- `docs/screenshots/` contains representative screenshots of the running application.
-- Large model binaries, YOLO weights, datasets, and private/sample videos are intentionally excluded from Git. The app requires the trained `model.joblib` under `artifacts/` and `yolov8n-pose.pt` in the repository root (or the paths configured in the code).
-
-## Evaluation snapshot
-
-The checked-in `artifacts/evaluation_metrics.json` reports the following held-out test results:
-
-| Evaluation level | Metric | Result |
-|---|---:|---:|
-| Window-level | Accuracy | 95.46% |
-| Window-level | Precision | 99.81% |
-| Window-level | Recall | 88.76% |
-| Window-level | F1 score | 93.96% |
-| Video/event-level | Precision | 100.00% |
-| Video/event-level | Recall | 81.58% |
-
-**Interpretation:** Video/event-level recall means some fall videos were missed; the reported 100% precision is based on this particular test split and does not guarantee zero false alerts in real-world use. The metadata also notes weak window labels and the absence of clinical validation. These are experimental results, not a safety guarantee.
-
-## Requirements
-
-- Python version compatible with the pinned scientific packages (Python 3.10 is used in the training metadata).
-- CPU/GPU-capable environment for Ultralytics pose inference; CPU inference may be slow.
-- The trained model file `artifacts/model.joblib`.
-- YOLO pose weights `yolov8n-pose.pt`.
-- Optional AWS permissions and notification configuration if using Amazon SNS.
+Large model binaries, YOLO weights, raw datasets, and private/sample videos are intentionally excluded from Git. The runtime needs the trained `artifacts/model.joblib` and YOLO pose weights (`yolov8n-pose.pt`) in the configured locations. Obtain these from the project's authorized artifact storage; do not commit them to the repository.
 
 ## Run locally
 
-1. Clone the repository:
+### 1. Requirements
 
-   ```bash
-   git clone https://github.com/TheMike01/DEPI-Project-2026.git
-   cd DEPI-Project-2026
-   ```
+- Python 3.11 for the application and live receiver.
+- The trained model artifact and YOLO pose weights.
+- A CPU or GPU environment supported by the installed PyTorch/Ultralytics stack. CPU inference may be slower.
 
-2. Create and activate a virtual environment:
+The training notebook records its experiment environment separately (Python 3.10).
 
-   ```bash
-   python -m venv .venv
-   ```
+### 2. Install
 
-   Windows PowerShell:
+```bash
+git clone https://github.com/TheMike01/DEPI-Project-2026.git
+cd DEPI-Project-2026
 
-   ```powershell
-   .venv\Scripts\Activate.ps1
-   ```
+python -m venv .venv
+```
 
-   macOS / Linux:
+Activate the environment:
 
-   ```bash
-   source .venv/bin/activate
-   ```
+**Windows PowerShell**
+```powershell
+.venv\Scripts\Activate.ps1
+```
 
-3. Install dependencies:
+**macOS / Linux**
+```bash
+source .venv/bin/activate
+```
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+Install dependencies:
 
-4. Obtain the model and pose weights from the project's authorized artifact storage and place them at the paths listed above. Do not commit these large binaries or share private videos publicly.
+```bash
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
 
-5. Copy `.env.example` to `.env` and fill in only the notification settings you intend to use. Then start the app:
+### 3. Add model files
 
-   ```bash
-   streamlit run app.py
-   ```
+Place the authorized model files in the expected locations:
 
-The application can also read values from Streamlit secrets. Never commit a real `.env` or `.streamlit/secrets.toml`.
+- `artifacts/model.joblib`
+- `yolov8n-pose.pt` in the repository root, unless the code is configured to use another path.
 
-## Configuration
+### 4. Configure optional notifications
+
+Copy the example file and edit the local copy:
+
+```bash
+cp .env.example .env
+```
+
+On Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Set only the notification values you intend to use:
 
 | Variable | Purpose |
 |---|---|
-| `TELEGRAM_BOT_TOKEN` | Telegram bot token (optional) |
-| `TELEGRAM_CHAT_IDS` | Comma-separated recipient chat IDs (optional) |
-| `SNS_TOPIC_ARN` | Existing Amazon SNS topic ARN (optional) |
-| `AWS_REGION` | AWS region for the SNS topic (optional; AWS SDK credentials/role are configured separately) |
+| `TELEGRAM_BOT_TOKEN` | Telegram bot token |
+| `TELEGRAM_CHAT_IDS` | Comma-separated Telegram recipient IDs |
+| `SNS_TOPIC_ARN` | Existing Amazon SNS topic ARN |
+| `AWS_REGION` | AWS region for the SNS topic (default example: `us-east-1`) |
 
-For AWS, prefer an EC2 instance profile / IAM role or another secure credential provider. Do not put AWS access keys in source code, notebook cells, screenshots, or Git.
+Never commit `.env`, Streamlit secrets, AWS credentials, or private camera footage. On EC2, prefer an attached IAM role for AWS access instead of static access keys.
 
-## Alerts: important behavior
+### 5. Start the dashboard
 
-- Telegram reports the number of successful API deliveries returned by Telegram.
-- The app's SNS result indicates whether SNS accepted the publish request; it does **not** confirm that a subscriber received or read the message.
-- Notification delivery depends on valid configuration, IAM permissions, network access, and active SNS subscriptions.
-- Always test notification channels with the app's test-alert button before a demonstration.
+```bash
+streamlit run app.py
+```
 
-## Dataset and reproducibility
+The recorded-video dashboard runs independently of the live receiver. The live phone-camera routes require the FastAPI receiver and a valid HTTPS reverse-proxy configuration. The included `setup_receiver.sh` is tailored to the prepared EC2 directory and virtual-environment layout; review it before adapting it to another server.
 
-The training metadata records 4,614,582 keypoint rows and a video-level split. The raw dataset is not included because of its size and potential privacy considerations. See `artifacts/training_metadata.json` and `artifacts/evaluation_metrics.json` for the recorded experiment configuration and metrics.
+## Notifications and operational notes
+
+- Live fall events trigger Telegram text notifications and attempt to attach an evidence snapshot.
+- Amazon SNS accepts publish requests; an accepted request does not prove that an email was delivered or read.
+- The live receiver applies a notification cooldown to reduce repeated alerts.
+- The dashboard's **Configured** status only indicates that the required settings are present. Use the test-alert controls to verify actual delivery before a demonstration.
+- Phone camera access requires a secure browser context (HTTPS) and explicit camera permission.
+- Keep the phone powered, in landscape orientation, and prevent the browser from being suspended during a monitoring session.
+
+## Reproducibility
+
+The training metadata records:
+
+- 4,614,582 keypoint rows in the source table.
+- 2,030 source videos, with 1,500 eligible videos after the documented exclusions.
+- 18,126 windows used for model development.
+- A 70/15/15 train/validation/test split performed at video level.
+- No row sampling applied to the recorded keypoint table.
+
+See `artifacts/training_metadata.json`, `artifacts/feature_config.json`, and `artifacts/evaluation_metrics.json` for experiment details.
 
 ## Team
 
@@ -175,6 +261,9 @@ The training metadata records 4,614,582 keypoint rows and a video-level split. T
 - Shorouk
 - Sayed
 
-## Disclaimer
+---
 
-This project is an academic prototype for computer-vision research and demonstration. It is not clinically validated, may produce false positives or false negatives, and is not a substitute for direct human supervision, emergency services, clinical assessment, or a certified safety system.
+<p align="center">
+  <strong>DEPI AI & Machine Learning Engineering · 2026</strong><br>
+  Built for academic research, experimentation, and demonstration.
+</p>
