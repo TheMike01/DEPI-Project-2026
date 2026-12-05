@@ -14,3 +14,4 @@ uvicorn[standard]
 websockets
 segno
 python-multipart
+python-dotenv
