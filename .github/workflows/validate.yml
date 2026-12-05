@@ -6,16 +6,23 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          python-version: "3.10"
+          python-version: "3.11"
       - name: Check Python syntax
-        run: python -m compileall -q app.py fall_alerts.py fall_features.py fall_runtime.py
+        run: |
+          python -m compileall -q \
+            app.py fall_alerts.py fall_features.py fall_runtime.py \
+            live_camera.py receiver.py sim_phone.py test_live_camera.py
       - name: Validate JSON and notebook structure
         run: |
           python - <<'PY'
