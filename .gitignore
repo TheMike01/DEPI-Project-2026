@@ -1,22 +1,41 @@
+# Secrets and local configuration
 .env
-venv/
-venv311/
-__pycache__/
-*.py[cod]
-*.log
-*.joblib
-*.pkl
-*.pt
-samples/*.mp4
-artifacts/*.csv
-
-# Local secrets and credentials
 .env.*
 !.env.example
 secrets.toml
 .streamlit/secrets.toml
 *.pem
 *.key
+
+# Python environments and caches
+venv/
+venv*/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Logs and temporary outputs
+*.log
+*.tmp
+*.mp4
+*.mov
+*.avi
+*.wav
+
+# Model weights and serialized models
+*.joblib
+*.pkl
+*.pt
+*.onnx
+
+# Datasets and generated artifacts
+data/
+datasets/
+artifacts/*.csv
+artifacts/*.parquet
+artifacts/fall_features.py
 
 # Backups, archives and temporary debugging files
 *.bak
@@ -25,5 +44,7 @@ secrets.toml
 patch_live.py
 test_live_debug.py
 
-# Duplicate feature implementation
-artifacts/fall_features.py
+# Local IDE / OS files
+.DS_Store
+Thumbs.db
+.vscode/

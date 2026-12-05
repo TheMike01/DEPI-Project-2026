@@ -13,11 +13,11 @@
   "dataset": {
     "manifest": {
       "csv_name": "all_stand_keypoints_full.csv",
-      "local_path": "/home/ec2-user/SageMaker/fall_detection_work/data/all_stand_keypoints_full.csv",
+      "local_path": "data/all_stand_keypoints_full.csv",
       "size_bytes": 451651099,
       "sha256": "7249e8e4eead5e8b959b28a5e1d832ee51a2ee23b691921bef247f55cb75493f",
       "source": "s3-source",
-      "s3_uri": "s3://fall-detection-grad-2026-mike/fall-detection-grad-2026-mike/raw/all_stand_keypoints_full.csv",
+      "s3_uri": "s3://YOUR_S3_BUCKET/raw/all_stand_keypoints_full.csv",
       "verified_by_redownload": true
     },
     "rows": 4614582,

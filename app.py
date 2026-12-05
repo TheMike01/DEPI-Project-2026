@@ -5,7 +5,7 @@ import fall_features as ff, fall_runtime as fr, fall_alerts as fa
 
 BASE = Path(__file__).parent
 ART_DIR, WEIGHTS, SAMPLES = BASE / "artifacts", str(BASE / "yolov8n-pose.pt"), BASE / "samples"
-MAX_SECONDS, AMBULANCE = 40, "123"
+MAX_SECONDS = 40
 
 st.set_page_config(page_title="Fall Detection", page_icon="🚨", layout="wide")
 
@@ -22,6 +22,8 @@ def load_art():
 def telegram(msg):
     tok = secret("TELEGRAM_BOT_TOKEN").strip()
     ids = [c.strip() for c in secret("TELEGRAM_CHAT_IDS").split(",") if c.strip()]
+    if not tok or not ids:
+        return "not configured (set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_IDS)"
     ok = 0
     for cid in ids:
         data = urllib.parse.urlencode({"chat_id": cid, "text": msg}).encode()
@@ -42,7 +44,7 @@ def emergency_text(events, source):
     if len(events) > 5: lines.append(f"• +{len(events) - 5} more")
     return ("🚨🚨 EMERGENCY: POSSIBLE FALL 🚨🚨\n"
             f"📹 Source: {source}\n" + "\n".join(lines) +
-            f"\n\n⚠️ Please check on the person NOW.\n🚑 Ambulance: {AMBULANCE}\n"
+            f"\n\n⚠️ Please check on the person now and contact local emergency services if needed.\n"
             "(Automatic prototype alert: it can be wrong.)")
 
 def to_h264(src, dst):
