@@ -155,139 +155,6 @@ class UltralyticsBackend(PoseBackend):
         return self._out(pts, w, h)
 
 
-def make_backend(name, roles, coord_space, mp_model_path="pose_landmarker_lite.task",
-                 yolo_weights="yolov8n-pose.pt"):
-    if name == "mediapipe":
-        import mediapipe as mp
-        if hasattr(mp, "solutions") and hasattr(mp.solutions, "pose"):
-            return MediaPipeLegacyBackend(roles, coord_space)
-        return MediaPipeTasksBackend(roles, coord_space, mp_model_path)
-    if name == "ultralytics":
-        return UltralyticsBackend(roles, coord_space, yolo_weights)
-    raise ValueError(f"unknown backend {name!r} (use 'mediapipe' or 'ultralytics')")
-
-
-# --------------------------------------------------------------------------
-# Drawing
-# --------------------------------------------------------------------------
-_LINKS = [(0, 1), (2, 3), (0, 2), (1, 3)]  # shoulders, hips, left flank, right flank
-
-
-def draw_overlay(frame, kp, coord_space, status, score, t_text, alert_active):
-    import cv2
-    h, w = frame.shape[:2]
-    pts = []
-    for i in range(kp.shape[0]):
-        if np.isfinite(kp[i, 0]) and np.isfinite(kp[i, 1]):
-            x, y = kp[i, 0], kp[i, 1]
-            if coord_space == "normalized":
-                x, y = x * w, y * h
-            pts.append((int(x), int(y)))
-        else:
-            pts.append(None)
-    for a, b in _LINKS:
-        if pts[a] is not None and pts[b] is not None:
-            cv2.line(frame, pts[a], pts[b], (0, 255, 255), 2)
-    for p in pts:
-        if p is not None:
-            cv2.circle(frame, p, 4, (0, 200, 0), -1)
-    color = (0, 0, 255) if alert_active else (0, 160, 0)
-    cv2.rectangle(frame, (0, 0), (w, 56), color, -1)
-    s_txt = "n/a" if score is None or not np.isfinite(score) else f"{score:.2f}"
-    cv2.putText(frame, f"{status}", (10, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
-    cv2.putText(frame, f"model score (uncalibrated): {s_txt}   {t_text}", (10, 48),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
-    return frame
-
-
-# --------------------------------------------------------------------------
-# Recorded video
-# --------------------------------------------------------------------------
-def run_video(video_path, art, backend, out_path, frame_step=0, cooldown_seconds=10.0,
-              fps_fallback=30.0, threshold=None, min_consecutive=None, target_fps=None):
-    import cv2
-    cfg, ev = art["cfg"], dict(art["event_cfg"])
-    if threshold is not None:
-        ev["threshold"] = float(threshold)
-    if min_consecutive is not None:
-        ev["min_consecutive"] = int(min_consecutive)
-
-    cap = cv2.VideoCapture(video_path)
-    if not cap.isOpened():
-        raise IOError(f"cannot open video: {video_path}")
-    fps = cap.get(cv2.CAP_PROP_FPS)
-    fps_src = "video metadata"
-    if not fps or fps < 1 or not np.isfinite(fps):
-        fps, fps_src = float(fps_fallback), "FALLBACK (metadata missing)"
-    W = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-    H = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    frame_step = resolve_frame_step(frame_step, fps, ev, target_fps)
-
-    kps, real_idx, idx = [], [], 0
-    while True:
-        ok, frame = cap.read()
-        if not ok:
-            break
-        if idx % frame_step == 0:
-            kps.append(backend.process(frame, ts_ms=int(idx * 1000.0 / fps)))
-            real_idx.append(idx)
-        idx += 1
-    cap.release()
-    n_frames_total = idx
-    if not kps:
-        raise RuntimeError("no frames could be read from the video")
-    arr = np.stack(kps)
-    real_idx = np.array(real_idx, dtype=np.int64)
-
-    res = ff.featurize_video_array(arr, real_idx, cfg)
-    scores = np.full(len(res["ok"]), np.nan)
-    if res["ok"].any():
-        scores[res["ok"]] = ff.predict_scores(art, res["features"][res["ok"]])
-    det = ff.make_detector(ev, cooldown=cooldown_seconds * fps)
-    for t, s, dn, u in zip(res["end_frame"], scores, res["down"], res["up"]):
-        det.update(int(t), s, bool(dn), bool(u))
-    det.finalize(int(res["end_frame"][-1]) if len(res["end_frame"]) else 0)
-    events = [dict(e, start_s=e["start_t"] / fps, confirm_s=e["confirm_t"] / fps,
-                   end_s=(e["end_t"] / fps if e["end_t"] is not None else None)) for e in det.events]
-
-    # second pass: annotated video
-    cap = cv2.VideoCapture(video_path)
-    writer = cv2.VideoWriter(out_path, cv2.VideoWriter_fourcc(*"mp4v"), fps, (W, H))
-    if not writer.isOpened():
-        raise IOError(f"cannot open VideoWriter for {out_path}")
-    wi, last_score, kpi, i = -1, np.nan, 0, 0
-    while True:
-        ok, frame = cap.read()
-        if not ok:
-            break
-        while wi + 1 < len(scores) and res["end_frame"][wi + 1] <= i:
-            wi += 1
-            last_score = scores[wi]
-        while kpi + 1 < len(real_idx) and real_idx[kpi + 1] <= i:
-            kpi += 1
-        active = any(e["start_t"] <= i and (e["end_t"] is None or i <= e["end_t"]) for e in det.events)
-        confirmed = any(e["confirm_t"] <= i and (e["end_t"] is None or i <= e["end_t"]) for e in det.events)
-        rejected = any(r["start_t"] <= i <= r["rejected_t"] for r in det.rejected)
-        status = ("FALL EVENT (confirmed)" if confirmed else ("possible fall (verifying posture)" if active else
-                  ("No fall (candidate rejected: person not down)" if rejected else "No fall")))
-        draw_overlay(frame, arr[kpi], cfg["coord_space"], status, last_score, f"t={i / fps:.1f}s", confirmed)
-        writer.write(frame)
-        i += 1
-    cap.release()
-    writer.release()
-    return dict(events=events, n_frames=n_frames_total, n_frames_processed=int(len(real_idx)),
-                fps=fps, fps_source=fps_src, n_windows=int(len(scores)),
-                n_windows_with_pose=int(res["ok"].sum()), scores=scores,
-                window_end_frames=res["end_frame"], output_video=out_path,
-                resolution=(W, H), event_cfg=ev, features=res["features"], window_ok=res["ok"],
-                frame_step=frame_step, rejected_candidates=det.rejected, window_down=res["down"], window_up=res["up"],
-                window_posture=dict(torso_end=res["pst_torso_end"], gap_end=res["pst_gap_end"],
-                                    aspect_end=res["pst_aspect_end"]))
-
-
-# --------------------------------------------------------------------------
-# MULTI-PERSON: detector+tracker backend, per-person state, monitor
-# --------------------------------------------------------------------------
 class UltralyticsTracker(PoseBackend):
     """YOLO-pose + ByteTrack. process() returns a LIST of dicts: id, kp (R,3), box (x1,y1,x2,y2) in pixels.
     Detections without a confirmed track id are ignored."""
@@ -319,6 +186,81 @@ def make_tracker(name, roles, coord_space, weights="yolov8n-pose.pt"):
     if name == "ultralytics":
         return UltralyticsTracker(roles, coord_space, weights)
     raise ValueError("Multi-person mode needs the 'ultralytics' backend (MediaPipe here is single-person only).")
+
+
+
+def make_backend(name, roles, coord_space, mp_model_path="pose_landmarker_lite.task",
+                 yolo_weights="yolov8n-pose.pt"):
+    if name == "mediapipe":
+        import mediapipe as mp
+        if hasattr(mp, "solutions") and hasattr(mp.solutions, "pose"):
+            return MediaPipeLegacyBackend(roles, coord_space)
+        return MediaPipeTasksBackend(roles, coord_space, mp_model_path)
+    if name == "ultralytics":
+        return UltralyticsBackend(roles, coord_space, yolo_weights)
+    raise ValueError(f"unknown backend {name!r} (use 'mediapipe' or 'ultralytics')")
+
+
+# --------------------------------------------------------------------------
+# Drawing
+# --------------------------------------------------------------------------
+_LINKS = [
+    (0, 1),           # shoulders
+    (2, 3),           # hips
+    (0, 2), (1, 3),   # torso
+    (0, 4), (1, 4),   # shoulders to nose
+    (0, 5), (1, 6),   # shoulders to knees
+    (5, 7), (6, 8),   # knees to ankles
+]
+
+
+def _draw_people(frame, snap, coord_space):
+    import cv2
+    h, w = frame.shape[:2]
+
+    for p in snap:
+        if p["box"] is None or not p["visible"]:
+            continue
+
+        color = (0, 0, 255) if p["active"] else (
+            (0, 165, 255) if p.get("verifying") else (0, 160, 0)
+        )
+
+        x1, y1, x2, y2 = [int(v) for v in p["box"]]
+        cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
+
+        s_txt = "" if p["score"] is None or not np.isfinite(p["score"]) else f" {p['score']:.2f}"
+        tag = " FALL" if p["active"] else (" fall?" if p.get("verifying") else "")
+
+        cv2.putText(
+            frame, f"ID {p['id']}{s_txt}" + tag,
+            (x1, max(14, y1 - 6)),
+            cv2.FONT_HERSHEY_SIMPLEX, 0.55, color, 2
+        )
+
+        kp = p["kp"]
+        pts = []
+
+        for i in range(kp.shape[0]):
+            if np.isfinite(kp[i, 0]) and np.isfinite(kp[i, 1]):
+                x, y = (
+                    (kp[i, 0] * w, kp[i, 1] * h)
+                    if coord_space == "normalized"
+                    else (kp[i, 0], kp[i, 1])
+                )
+                pts.append((int(x), int(y)))
+            else:
+                pts.append(None)
+
+        for a, b in _LINKS:
+            if a < len(pts) and b < len(pts) and pts[a] is not None and pts[b] is not None:
+                cv2.line(frame, pts[a], pts[b], (0, 255, 255), 2)
+
+        for pt in pts:
+            if pt is not None:
+                cv2.circle(frame, pt, 4, (255, 255, 0), -1)
+
+    return frame
 
 
 def _box_size(b):
@@ -531,31 +473,6 @@ class MultiPersonMonitor:
         return sorted(evs, key=lambda e: e["confirm_t"])
 
 
-def _draw_people(frame, snap, coord_space):
-    import cv2
-    h, w = frame.shape[:2]
-    for p in snap:
-        if p["box"] is None or not p["visible"]:
-            continue
-        color = (0, 0, 255) if p["active"] else ((0, 165, 255) if p.get("verifying") else (0, 160, 0))
-        x1, y1, x2, y2 = [int(v) for v in p["box"]]
-        cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
-        s_txt = "" if p["score"] is None or not np.isfinite(p["score"]) else f" {p['score']:.2f}"
-        tag = " FALL" if p["active"] else (" fall?" if p.get("verifying") else "")
-        cv2.putText(frame, f"ID {p['id']}{s_txt}" + tag, (x1, max(14, y1 - 6)),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.55, color, 2)
-        kp = p["kp"]
-        pts = []
-        for i in range(kp.shape[0]):
-            if np.isfinite(kp[i, 0]) and np.isfinite(kp[i, 1]):
-                x, y = (kp[i, 0] * w, kp[i, 1] * h) if coord_space == "normalized" else (kp[i, 0], kp[i, 1])
-                pts.append((int(x), int(y)))
-            else:
-                pts.append(None)
-        for a, b in _LINKS:
-            if pts[a] is not None and pts[b] is not None:
-                cv2.line(frame, pts[a], pts[b], (0, 255, 255), 2)
-    return frame
 
 
 def run_video_multi(video_path, art, tracker, out_path, frame_step=0, cooldown_seconds=10.0, fps_fallback=30.0,

@@ -253,9 +253,10 @@ async def ws_camera(ws: WebSocket):
                 break
             if msg.get("bytes"):
                 hub.put(sid, msg["bytes"])
-    except Exception:
-        pass
+    except Exception as exc:
+        print("CAMERA WS ERROR:", type(exc).__name__, repr(exc), flush=True)
     finally:
+        print("CAMERA WS CLOSED:", sid, flush=True)
         task.cancel()
         if hub.session == sid:
             hub.session = None
