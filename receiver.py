@@ -88,7 +88,7 @@ def telegram_send(msg, photo_jpeg=None):
         except Exception as exc:
             print("telegram text failed:", type(exc).__name__)
             continue
-        if photo_jpeg:   # evidence photo; a failure here must never hide the text alert
+        if photo_jpeg and False:  # temporarily disabled; change False to True to re-enable
             try:
                 body, ctype = _multipart({"chat_id": cid, "caption": "Evidence snapshot"},
                                          "photo", "fall.jpg", photo_jpeg)
@@ -402,12 +402,21 @@ VIEWER_HTML = """<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Live fall monitoring</title>
 <style>
-body{font-family:system-ui,sans-serif;margin:0;background:#14161a;color:#e8e8e8}
-header{padding:12px 20px;background:#1d2127;font-size:20px;font-weight:600}
-.wrap{display:flex;flex-wrap:wrap;gap:16px;padding:16px}
-.video{flex:2 1 520px}.side{flex:1 1 300px}
-img.stream{width:100%;border-radius:8px;background:#000}
+*{box-sizing:border-box}
+body{font-family:system-ui,sans-serif;margin:0;background:#14161a;color:#e8e8e8;height:100vh;overflow:hidden}
+header{height:52px;padding:12px 20px;background:#1d2127;font-size:20px;font-weight:600}
+.wrap{display:flex;gap:16px;padding:12px;height:calc(100vh - 52px);overflow:hidden}
+.video{flex:1;min-width:0;display:flex;align-items:center;justify-content:center}
+.side{flex:0 0 320px;overflow-y:auto;min-height:0}
+img.stream{width:100%;height:100%;max-height:100%;object-fit:contain;border-radius:8px;background:#000}
 .card{background:#1d2127;border-radius:8px;padding:14px;margin-bottom:12px}
+@media(max-width:800px){
+ body{height:auto;min-height:100vh;overflow:auto}
+ .wrap{height:auto;min-height:calc(100vh - 52px);flex-direction:column;overflow:visible}
+ .video{min-height:45vh}
+ img.stream{height:auto;max-height:65vh}
+ .side{flex:auto;overflow:visible}
+}
 #badge{font-size:22px;font-weight:700;padding:14px;border-radius:8px;text-align:center;background:#333}
 .ok{background:#1b6b32!important}.warn{background:#a86a00!important}.fall{background:#b3261e!important}
 .small{color:#9aa;font-size:13px}

@@ -293,7 +293,7 @@ class UltralyticsTracker(PoseBackend):
     Detections without a confirmed track id are ignored."""
     name = "ultralytics-bytetrack"
 
-    def __init__(self, roles, coord_space, weights="yolov8n-pose.pt", tracker="bytetrack.yaml", conf=0.25, imgsz=640):
+    def __init__(self, roles, coord_space, weights="yolov8n-pose.pt", tracker="bytetrack.yaml", conf=0.25, imgsz=512):
         super().__init__(roles, coord_space)
         from ultralytics import YOLO
         self.model, self.tracker, self.conf, self.imgsz = YOLO(weights), tracker, conf, imgsz
