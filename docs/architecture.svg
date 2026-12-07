@@ -1,102 +1,187 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="920" viewBox="0 0 1600 920" role="img" aria-labelledby="title desc">
-<title id="title">AI Fall Detection System — AWS Architecture</title>
-<desc id="desc">A CPU SageMaker notebook trains a fall classifier using data in S3. Model artifacts are deployed to EC2 for live video inference. Telegram and Amazon SNS deliver notifications.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1320" viewBox="0 0 1920 1320" role="img" aria-labelledby="title desc">
+<title id="title">AI Fall Detection System — End-to-End Workflow and Modules</title>
+<desc id="desc">End-to-end architecture showing data preparation and CPU SageMaker training, S3 model artifacts, EC2 live and uploaded-video inference, pose estimation, tracking, temporal features, Extra Trees classification, event confirmation, Telegram evidence photos and Amazon SNS email alerts.</desc>
 <defs>
-  <marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#64748b"/></marker>
-  <marker id="o" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ec7211"/></marker>
-  <style>
-    .h{font:700 34px Arial,sans-serif;fill:#172b4d}.sub{font:16px Arial,sans-serif;fill:#53657a}
-    .sec{font:700 16px Arial,sans-serif;fill:#172b4d}.ttl{font:700 15px Arial,sans-serif;fill:#172b4d}
-    .b{font:13px Arial,sans-serif;fill:#40536b}.sm{font:11px Arial,sans-serif;fill:#64748b}
-    .line{fill:none;stroke:#64748b;stroke-width:2.4;marker-end:url(#a)}
-    .ol{fill:none;stroke:#ec7211;stroke-width:2.4;marker-end:url(#o)}
-    .dash{fill:none;stroke:#ec7211;stroke-width:2.2;stroke-dasharray:7 6;marker-end:url(#o)}
-  </style>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0b1425"/><stop offset="1" stop-color="#132943"/></linearGradient>
+ <linearGradient id="aws" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#f59e0b"/><stop offset="1" stop-color="#fb923c"/></linearGradient>
+ <marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8ba4bf"/></marker>
+ <marker id="ora" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f59e0b"/></marker>
+ <marker id="cyan" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#38bdf8"/></marker>
+ <marker id="pink" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f472b6"/></marker>
+ <style>
+ .title{font:700 39px Arial,sans-serif;fill:#f8fafc}.subtitle{font:18px Arial,sans-serif;fill:#a9bdd2}
+ .lane{font:700 19px Arial,sans-serif;fill:#dce8f5;letter-spacing:1px}
+ .h{font:700 19px Arial,sans-serif;fill:#f8fafc}.b{font:15px Arial,sans-serif;fill:#c6d4e2}
+ .sm{font:13px Arial,sans-serif;fill:#9eb2c8}.tiny{font:12px Arial,sans-serif;fill:#8da3ba}
+ .card{fill:#14263c;stroke:#38516b;stroke-width:1.6}.card2{fill:#172e47;stroke:#4a6683;stroke-width:1.5}
+ .awsbox{fill:#1a2b3e;stroke:#f59e0b;stroke-width:2}.cyanbox{fill:#102e43;stroke:#38bdf8;stroke-width:1.8}
+ .greenbox{fill:#12352f;stroke:#34d399;stroke-width:1.8}.pinkbox{fill:#351e37;stroke:#f472b6;stroke-width:1.8}
+ .line{fill:none;stroke:#8ba4bf;stroke-width:2.6;marker-end:url(#arr)}
+ .orange{fill:none;stroke:#f59e0b;stroke-width:2.8;marker-end:url(#ora)}
+ .blue{fill:none;stroke:#38bdf8;stroke-width:2.8;marker-end:url(#cyan)}
+ .magenta{fill:none;stroke:#f472b6;stroke-width:2.8;marker-end:url(#pink)}
+ </style>
 </defs>
-<rect width="1600" height="920" fill="#f7f9fc"/>
-<text x="55" y="65" class="h">AI-Powered Fall Detection System</text>
-<text x="55" y="96" class="sub">Real-time video monitoring · CPU inference · Evidence-based notifications</text>
+<rect width="1920" height="1320" fill="url(#bg)"/>
+<text x="64" y="68" class="title">AI-Powered Fall Detection System</text>
+<text x="66" y="103" class="subtitle">End-to-end workflow · Computer vision · Temporal machine learning · AWS deployment · Emergency notifications</text>
+<rect x="64" y="132" width="1792" height="52" rx="12" fill="#1b3048" stroke="#3b5874"/>
+<text x="88" y="165" class="lane">01  DATA ENGINEERING &amp; MODEL TRAINING</text>
+<text x="1828" y="165" text-anchor="end" class="sm">Offline workflow · CPU notebook</text>
 
-<!-- AWS boundary -->
-<rect x="300" y="135" width="1000" height="735" rx="22" fill="#fff" stroke="#e78b35" stroke-width="2.5"/>
-<rect x="320" y="155" width="960" height="44" rx="10" fill="#172b4d"/>
-<text x="345" y="183" font-family="Arial" font-size="17" font-weight="700" fill="#fff">AWS CLOUD · us-east-1</text>
-<text x="1255" y="183" text-anchor="end" font-family="Arial" font-size="12" fill="#dbeafe">Training + live deployment</text>
+<!-- training row -->
+<rect x="64" y="210" width="300" height="190" rx="16" class="card"/>
+<text x="88" y="247" class="h">Prepared keypoint dataset</text>
+<text x="88" y="282" class="b">all_stand_keypoints_full.csv</text>
+<text x="88" y="309" class="sm">4.61M keypoint rows · 2,030 videos</text>
+<text x="88" y="337" class="sm">Long format: frame · joint · X/Y · confidence · label</text>
+<text x="88" y="372" class="tiny">Input is pre-extracted pose data</text>
 
-<!-- external inputs -->
-<rect x="55" y="245" width="215" height="235" rx="15" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
-<text x="78" y="278" class="sec">VIDEO INPUTS</text>
-<rect x="76" y="300" width="173" height="66" rx="10" fill="#fff" stroke="#cbd5e1"/>
-<circle cx="101" cy="333" r="12" fill="#dbeafe"/><path d="M95 329h12v9H95zM107 331l8-5v13l-8-5z" fill="#2563eb"/>
-<text x="124" y="330" class="ttl">Phone camera</text><text x="124" y="349" class="sm">Browser · HTTPS / WSS</text>
-<rect x="76" y="382" width="173" height="66" rx="10" fill="#fff" stroke="#cbd5e1"/>
-<rect x="88" y="400" width="24" height="29" rx="3" fill="#ffedd5" stroke="#ea580c"/><path d="M93 407h14m-14 6h14m-14 6h10" stroke="#ea580c" stroke-width="1.4"/>
-<text x="124" y="412" class="ttl">Uploaded video</text><text x="124" y="431" class="sm">CCTV · MP4 / MOV / AVI</text>
+<rect x="414" y="210" width="330" height="190" rx="16" class="awsbox"/>
+<text x="440" y="247" class="h">Amazon S3</text>
+<text x="440" y="282" class="b">Dataset ingestion + integrity checks</text>
+<text x="440" y="309" class="sm">CSV uploaded / read from S3</text>
+<text x="440" y="337" class="sm">SHA-256 + object-size verification</text>
+<text x="440" y="372" class="tiny">Dataset + model artifact storage</text>
 
-<!-- secure ingress -->
-<rect x="335" y="245" width="245" height="235" rx="15" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
-<text x="358" y="278" class="sec">SECURE APPLICATION</text>
-<rect x="358" y="302" width="199" height="65" rx="10" fill="#fff" stroke="#bfdbfe"/>
-<circle cx="383" cy="334" r="12" fill="#dbeafe"/><path d="M377 334h12m-6-6v12" stroke="#2563eb" stroke-width="2"/>
-<text x="407" y="331" class="ttl">Caddy reverse proxy</text><text x="407" y="350" class="sm">TLS · HTTPS routing</text>
-<rect x="358" y="383" width="199" height="68" rx="10" fill="#fff" stroke="#bfdbfe"/>
-<text x="376" y="410" class="ttl">Streamlit + FastAPI</text><text x="376" y="431" class="sm">Dashboard · WebSocket receiver</text>
+<rect x="794" y="210" width="510" height="190" rx="16" class="awsbox"/>
+<text x="820" y="247" class="h">Amazon SageMaker AI · CPU notebook</text>
+<text x="820" y="282" class="b">Data audit → video-level split → window creation</text>
+<text x="820" y="309" class="sm">70% train · 15% validation · 15% test</text>
+<text x="820" y="337" class="sm">Feature engineering → ExtraTreesClassifier</text>
+<text x="820" y="372" class="tiny">300 trees · class_weight=balanced_subsample · CPU</text>
 
-<!-- EC2 -->
-<rect x="615" y="225" width="410" height="285" rx="17" fill="#fff7ed" stroke="#fb923c" stroke-width="2"/>
-<rect x="615" y="225" width="410" height="48" rx="15" fill="#ec7211"/>
-<path d="M615 256h410v17H615z" fill="#ec7211"/>
-<text x="638" y="256" font-family="Arial" font-size="17" font-weight="700" fill="#fff">AMAZON EC2 · LIVE DEPLOYMENT</text>
-<text x="640" y="301" class="sm">CPU-based inference pipeline</text>
-<rect x="640" y="321" width="165" height="66" rx="10" fill="#fff" stroke="#fed7aa"/>
-<text x="722" y="348" text-anchor="middle" class="ttl">YOLOv8 Pose</text><text x="722" y="368" text-anchor="middle" class="sm">Body keypoints</text>
-<rect x="830" y="321" width="170" height="66" rx="10" fill="#fff" stroke="#fed7aa"/>
-<text x="915" y="348" text-anchor="middle" class="ttl">Temporal Features</text><text x="915" y="368" text-anchor="middle" class="sm">Tracking + motion</text>
-<rect x="640" y="412" width="165" height="66" rx="10" fill="#fff" stroke="#fed7aa"/>
-<text x="722" y="439" text-anchor="middle" class="ttl">Extra Trees</text><text x="722" y="459" text-anchor="middle" class="sm">Fall classifier</text>
-<rect x="830" y="412" width="170" height="66" rx="10" fill="#fff" stroke="#fed7aa"/>
-<text x="915" y="439" text-anchor="middle" class="ttl">Event Confirmation</text><text x="915" y="459" text-anchor="middle" class="sm">Evidence + cooldown</text>
-<path d="M805 354h25" class="ol"/><path d="M915 387v14H722v11" class="ol"/><path d="M805 445h25" class="ol"/>
+<rect x="1354" y="210" width="502" height="190" rx="16" class="greenbox"/>
+<text x="1380" y="247" class="h">Versioned model artifacts</text>
+<text x="1380" y="282" class="b">model.joblib · feature_config.json</text>
+<text x="1380" y="309" class="b">event_config.json · keypoint_schema.json</text>
+<text x="1380" y="337" class="sm">evaluation_metrics.json · training_metadata.json</text>
+<text x="1380" y="372" class="tiny">SHA-256 manifest checked at application load</text>
+<path d="M364 305H414" class="line"/><path d="M744 305H794" class="orange"/><path d="M1304 305H1354" class="orange"/>
 
-<!-- SNS inside AWS -->
-<rect x="1060" y="245" width="205" height="235" rx="15" fill="#fff7ed" stroke="#fdba74" stroke-width="1.5"/>
-<text x="1083" y="278" class="sec">AWS NOTIFICATION</text>
-<rect x="1083" y="311" width="159" height="112" rx="11" fill="#fff" stroke="#fed7aa"/>
-<circle cx="1110" cy="347" r="14" fill="#ec7211"/><path d="M1102 343h16v10h-16zM1102 343l8 6 8-6" stroke="#fff" stroke-width="1.4" fill="none"/>
-<text x="1133" y="344" class="ttl">Amazon SNS</text><text x="1133" y="365" class="sm">Email publish</text>
-<text x="1100" y="397" class="sm">Confirmed event alerts</text>
+<!-- training note -->
+<rect x="64" y="425" width="1792" height="70" rx="12" fill="#2b2630" stroke="#a78bfa" stroke-width="1.4"/>
+<text x="88" y="455" class="h" font-size="16">Important data compatibility note</text>
+<text x="88" y="479" class="sm">The training metadata does not document the original pose extractor. The live app uses YOLOv8n-pose; validate keypoint coordinate / confidence compatibility before relying on predictions.</text>
 
-<!-- external notification / user -->
-<rect x="1330" y="245" width="215" height="235" rx="15" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
-<text x="1352" y="278" class="sec">EXTERNAL SERVICES</text>
-<rect x="1352" y="300" width="171" height="65" rx="10" fill="#eff6ff" stroke="#93c5fd"/>
-<circle cx="1378" cy="333" r="12" fill="#229ed9"/><path d="M1371 333l14-6-4 13-3-4-3 3v-5z" fill="#fff"/>
-<text x="1400" y="330" class="ttl">Telegram Bot</text><text x="1400" y="349" class="sm">Message + photo</text>
-<rect x="1352" y="382" width="171" height="66" rx="10" fill="#f0fdf4" stroke="#86efac"/>
-<circle cx="1378" cy="415" r="12" fill="#dcfce7"/><circle cx="1378" cy="411" r="4" fill="#15803d"/><path d="M1369 427c1-9 17-9 18 0" fill="#15803d"/>
-<text x="1400" y="412" class="ttl">Caregiver</text><text x="1400" y="431" class="sm">Receives / reviews alerts</text>
+<!-- deployment section -->
+<rect x="64" y="525" width="1792" height="52" rx="12" fill="#1b3048" stroke="#3b5874"/>
+<text x="88" y="558" class="lane">02  LIVE APPLICATION &amp; INFERENCE</text>
+<text x="1828" y="558" text-anchor="end" class="sm">AWS deployment · CPU inference</text>
 
-<!-- training lane -->
-<rect x="335" y="555" width="930" height="270" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
-<text x="365" y="590" class="sec">MODEL TRAINING &amp; ARTIFACT MANAGEMENT</text>
-<rect x="375" y="630" width="235" height="135" rx="13" fill="#fff7ed" stroke="#fb923c" stroke-width="1.5"/>
-<rect x="397" y="654" width="42" height="42" rx="8" fill="#ec7211"/><text x="418" y="681" text-anchor="middle" font-family="Arial" font-size="16" font-weight="700" fill="#fff">S3</text>
-<text x="452" y="669" class="ttl">Amazon S3</text><text x="452" y="692" class="sm">Source dataset</text><text x="452" y="713" class="sm">Training artifacts</text>
-<rect x="680" y="630" width="250" height="135" rx="13" fill="#fff7ed" stroke="#fb923c" stroke-width="1.5"/>
-<rect x="702" y="654" width="42" height="42" rx="8" fill="#ec7211"/><text x="723" y="681" text-anchor="middle" font-family="Arial" font-size="15" font-weight="700" fill="#fff">SM</text>
-<text x="757" y="669" class="ttl">Amazon SageMaker</text><text x="757" y="692" class="sm">CPU notebook</text><text x="757" y="713" class="sm">Training + evaluation</text>
-<rect x="1000" y="630" width="235" height="135" rx="13" fill="#fff" stroke="#94a3b8" stroke-width="1.5"/>
-<path d="M1022 654h37v42h-37z" fill="#dcfce7" stroke="#15803d" stroke-width="2"/><path d="M1029 665h22m-22 8h22m-22 8h16" stroke="#15803d" stroke-width="1.5"/>
-<text x="1072" y="669" class="ttl">Model package</text><text x="1072" y="692" class="sm">Model + configs</text><text x="1072" y="713" class="sm">Loaded by EC2</text>
-<path d="M610 697h70" class="line"/><path d="M930 697h70" class="ol"/>
-<path d="M1117 630V525" class="dash"/><text x="1132" y="545" class="sm">Model deployed</text>
+<!-- inputs -->
+<rect x="64" y="610" width="260" height="290" rx="16" class="card"/>
+<text x="88" y="648" class="h">Input sources</text>
+<rect x="88" y="672" width="212" height="78" rx="11" class="card2"/>
+<text x="108" y="704" class="h">Phone browser camera</text><text x="108" y="729" class="sm">JPEG frames · WebSocket</text>
+<rect x="88" y="770" width="212" height="78" rx="11" class="card2"/>
+<text x="108" y="802" class="h">Uploaded CCTV video</text><text x="108" y="827" class="sm">MP4 · MOV · AVI</text>
 
-<!-- traffic lines -->
-<path d="M270 355h65" class="line"/>
-<path d="M580 415h35" class="line"/>
-<path d="M1025 340h35" class="ol"/>
-<path d="M1025 445h95v-112h232" class="ol"/>
-<path d="M1265 350h87" class="line"/>
-<path d="M1265 405h75v10h12" class="line"/>
-<text x="800" y="850" text-anchor="middle" class="sm">Academic prototype · Not a certified medical device or a replacement for emergency services</text>
+<!-- secure entry -->
+<rect x="370" y="610" width="270" height="290" rx="16" class="card"/>
+<text x="394" y="648" class="h">Secure application entry</text>
+<rect x="394" y="672" width="222" height="72" rx="11" class="cyanbox"/>
+<text x="416" y="703" class="h">Caddy reverse proxy</text><text x="416" y="726" class="sm">HTTPS / TLS routing</text>
+<rect x="394" y="762" width="222" height="86" rx="11" class="card2"/>
+<text x="416" y="794" class="h">Streamlit dashboard</text><text x="416" y="819" class="sm">FastAPI receiver · WebSocket</text>
+
+<!-- EC2 boundary -->
+<rect x="686" y="595" width="1170" height="325" rx="20" fill="#111f31" stroke="#f59e0b" stroke-width="2.5"/>
+<rect x="710" y="612" width="1122" height="48" rx="10" fill="#9a4b0c"/>
+<text x="735" y="643" font-family="Arial" font-size="19" font-weight="700" fill="#fff">AMAZON EC2 · LIVE APPLICATION HOST (CPU)</text>
+<text x="1808" y="642" text-anchor="end" font-family="Arial" font-size="13" fill="#ffedd5">Streamlit + FastAPI + inference runtime</text>
+
+<!-- inference pipeline -->
+<rect x="714" y="682" width="210" height="190" rx="13" class="cyanbox"/>
+<text x="735" y="716" class="h">1 · Pose estimation</text>
+<text x="735" y="751" class="b">YOLOv8n-pose</text>
+<text x="735" y="778" class="sm">17 COCO keypoints</text>
+<text x="735" y="805" class="sm">Select 9 body roles:</text>
+<text x="735" y="830" class="sm">shoulders · hips · nose</text>
+<text x="735" y="851" class="sm">knees · ankles</text>
+
+<rect x="954" y="682" width="210" height="190" rx="13" class="card2"/>
+<text x="975" y="716" class="h">2 · Person tracking</text>
+<text x="975" y="751" class="b">ByteTrack</text>
+<text x="975" y="778" class="sm">Track IDs per person</text>
+<text x="975" y="805" class="sm">Maintain per-person</text>
+<text x="975" y="830" class="sm">time-aligned keypoint</text>
+<text x="975" y="851" class="sm">sequences</text>
+
+<rect x="1194" y="682" width="250" height="190" rx="13" class="card2"/>
+<text x="1215" y="716" class="h">3 · Temporal features</text>
+<text x="1215" y="751" class="b">fall_features.py</text>
+<text x="1215" y="778" class="sm">30-frame windows · stride 5</text>
+<text x="1215" y="805" class="sm">Confidence filtering + gap fill</text>
+<text x="1215" y="830" class="sm">Body geometry · angles · speed</text>
+<text x="1215" y="851" class="sm">Velocity + posture features</text>
+
+<rect x="1474" y="682" width="166" height="190" rx="13" class="pinkbox"/>
+<text x="1495" y="716" class="h">4 · ML model</text>
+<text x="1495" y="751" class="b">Extra Trees</text>
+<text x="1495" y="778" class="sm">model.joblib</text>
+<text x="1495" y="805" class="sm">Fall probability</text>
+<text x="1495" y="830" class="sm">score threshold</text>
+<text x="1495" y="851" class="sm">0.85 (uncalibrated)</text>
+
+<rect x="1660" y="682" width="168" height="190" rx="13" class="greenbox"/>
+<text x="1680" y="716" class="h">5 · Event logic</text>
+<text x="1680" y="751" class="b">Confirm fall</text>
+<text x="1680" y="778" class="sm">3 consecutive</text>
+<text x="1680" y="805" class="sm">high-score windows</text>
+<text x="1680" y="830" class="sm">+ down-posture rule</text>
+<text x="1680" y="851" class="sm">cooldown / re-arm</text>
+<path d="M924 778H954" class="blue"/><path d="M1164 778H1194" class="line"/><path d="M1444 778H1474" class="line"/><path d="M1640 778H1660" class="magenta"/>
+
+<!-- input connections -->
+<path d="M324 705H370" class="line"/><path d="M324 810H350V804H370" class="line"/>
+<path d="M640 804H686V778H714" class="orange"/>
+<path d="M616 708H660V690H714" class="blue"/>
+
+<!-- artifact connection -->
+<path d="M1605 400V470H1768V595" class="orange"/>
+<rect x="1458" y="447" width="280" height="38" rx="9" fill="#332817" stroke="#f59e0b"/>
+<text x="1598" y="472" text-anchor="middle" class="sm">S3 model artifacts loaded at startup</text>
+
+<!-- output section -->
+<rect x="64" y="950" width="1792" height="52" rx="12" fill="#1b3048" stroke="#3b5874"/>
+<text x="88" y="983" class="lane">03  RESULTS, EVIDENCE &amp; NOTIFICATIONS</text>
+<text x="1828" y="983" text-anchor="end" class="sm">Event-driven outputs</text>
+
+<rect x="64" y="1030" width="390" height="190" rx="16" class="card2"/>
+<text x="90" y="1068" class="h">Dashboard &amp; monitoring</text>
+<text x="90" y="1102" class="b">Annotated video / live viewer</text>
+<text x="90" y="1130" class="sm">Detection state · people · FPS · latency</text>
+<text x="90" y="1158" class="sm">Upload analysis · processed output</text>
+<text x="90" y="1190" class="tiny">app.py · receiver.py · live_camera.py</text>
+
+<rect x="510" y="1030" width="370" height="190" rx="16" class="card2"/>
+<text x="536" y="1068" class="h">Evidence snapshot</text>
+<text x="536" y="1102" class="b">JPEG frame at event timestamp</text>
+<text x="536" y="1130" class="sm">Attached to Telegram alert</text>
+<text x="536" y="1158" class="sm">Person ID · time · model score</text>
+<text x="536" y="1190" class="tiny">Recorded video + live camera paths</text>
+
+<rect x="936" y="1030" width="370" height="190" rx="16" class="pinkbox"/>
+<text x="962" y="1068" class="h">Telegram Bot API</text>
+<text x="962" y="1102" class="b">Emergency message + evidence photo</text>
+<text x="962" y="1130" class="sm">External service · not an AWS service</text>
+<text x="962" y="1158" class="sm">Delivery depends on bot / chat setup</text>
+<text x="962" y="1190" class="tiny">app.py · receiver.py</text>
+
+<rect x="1362" y="1030" width="494" height="190" rx="16" class="awsbox"/>
+<text x="1388" y="1068" class="h">Amazon SNS</text>
+<text x="1388" y="1102" class="b">Publish event notification to configured topic</text>
+<text x="1388" y="1130" class="sm">Email subscribers receive the message</text>
+<text x="1388" y="1158" class="sm">SNS acceptance ≠ proof of email delivery</text>
+<text x="1388" y="1190" class="tiny">fall_alerts.py · existing SNS topic</text>
+
+<!-- outputs connectors -->
+<path d="M1744 872V920H260V1030" class="line"/>
+<path d="M1744 920H695V1030" class="line"/>
+<path d="M880 1125H936" class="magenta"/>
+<path d="M1744 920V1008H1608V1030" class="orange"/>
+
+<text x="64" y="1272" class="sm">Academic prototype · Not a certified medical device · May miss events or generate false alerts · Not a replacement for supervision or emergency services</text>
+<text x="1856" y="1272" text-anchor="end" class="tiny">Repository architecture · Source-aligned overview</text>
 </svg>

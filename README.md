@@ -74,11 +74,14 @@ The browser sends JPEG frames through a WebSocket connection. The server limits 
 
 ![AWS architecture diagram](docs/architecture.svg)
 
-The architecture separates **offline model development** from **live inference**:
+The diagram below follows the checked-in training notebook, runtime modules, and deployment code. It distinguishes offline model training from CPU inference on EC2, and shows both uploaded-video and live phone-camera paths.
 
-- **Training and artifact management:** the CPU-based Amazon SageMaker notebook reads the prepared dataset from Amazon S3, performs feature engineering and model evaluation, then stores versioned artifacts in S3.
-- **Live application:** an Amazon EC2 instance runs the Streamlit dashboard and FastAPI camera receiver behind Caddy HTTPS reverse proxy. The deployed pipeline performs YOLOv8 pose estimation, temporal feature extraction, person tracking, and Extra Trees classification on CPU.
-- **Notifications:** confirmed candidate events trigger Telegram messages with an evidence snapshot and Amazon SNS email publishing. Telegram is an external integration; SNS acceptance does not guarantee that an email was delivered or read.
+- **Training:** the notebook validates the long-format keypoint CSV, audits videos, builds video-level train/validation/test splits, creates 30-frame windows with stride 5, engineers temporal/body-geometry features, and trains an Extra Trees classifier (300 trees) on a CPU SageMaker notebook.
+- **Artifacts:** Amazon S3 stores the training dataset and model/configuration artifacts. The app verifies artifact hashes before loading the model.
+- **Inference:** EC2 runs Caddy, Streamlit, and the FastAPI camera receiver. YOLOv8n-pose extracts body keypoints; ByteTrack maintains person IDs; the shared feature pipeline creates temporal windows; Extra Trees scores them; event logic checks repeated high scores and down-posture evidence before confirmation.
+- **Notifications:** Telegram is an external integration that sends an alert with an evidence photo. Amazon SNS publishes email notifications to an existing topic; SNS acceptance does not prove that an email was delivered or read.
+
+**Compatibility caveat:** the training metadata does not identify the original pose extractor used to create the dataset keypoints. The deployed app uses YOLOv8n-pose. Keypoint coordinate and confidence compatibility must be validated; the diagram calls out this limitation rather than assuming the extractors are interchangeable.
 
 ```mermaid
 flowchart LR
