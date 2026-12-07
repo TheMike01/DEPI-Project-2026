@@ -72,26 +72,35 @@ The browser sends JPEG frames through a WebSocket connection. The server limits 
 
 ## System architecture
 
+![AWS architecture diagram](docs/architecture.svg)
+
+The architecture separates **offline model development** from **live inference**:
+
+- **Training and artifact management:** the CPU-based Amazon SageMaker notebook reads the prepared dataset from Amazon S3, performs feature engineering and model evaluation, then stores versioned artifacts in S3.
+- **Live application:** an Amazon EC2 instance runs the Streamlit dashboard and FastAPI camera receiver behind Caddy HTTPS reverse proxy. The deployed pipeline performs YOLOv8 pose estimation, temporal feature extraction, person tracking, and Extra Trees classification on CPU.
+- **Notifications:** confirmed candidate events trigger Telegram messages with an evidence snapshot and Amazon SNS email publishing. Telegram is an external integration; SNS acceptance does not guarantee that an email was delivered or read.
+
 ```mermaid
-flowchart TB
-    subgraph Inputs
-      V[Uploaded video]
-      P[Phone camera]
+flowchart LR
+    subgraph Training["Model training · CPU SageMaker notebook"]
+      D["Prepared keypoint dataset"] --> S3A[("Amazon S3")]
+      S3A --> SM["Amazon SageMaker notebook"]
+      SM -->|Model + configuration artifacts| S3A
     end
 
-    V --> S[Streamlit dashboard]
-    P -->|HTTPS + WebSocket JPEG frames| C[Caddy reverse proxy]
-    C --> R[FastAPI live receiver]
-    S --> Y[YOLO pose estimation]
-    R --> Y
-    Y --> T[Person tracking and keypoints]
-    T --> F[Temporal feature engineering]
-    F --> M[Extra Trees classifier]
-    M --> E[Event confirmation]
-    E --> O[Annotated video and live status]
-    E --> A[Telegram alert + evidence image]
-    E --> N[Amazon SNS email]
-    O --> S
+    subgraph Live["Live deployment · Amazon EC2"]
+      I["Phone camera / uploaded video"] --> HTTPS["HTTPS · Caddy"]
+      HTTPS --> APP["Streamlit dashboard + FastAPI receiver"]
+      APP --> POSE["YOLOv8 pose estimation"]
+      POSE --> FEAT["Temporal features + person tracking"]
+      FEAT --> MODEL["Extra Trees classifier"]
+      MODEL --> EVENT["Event confirmation"]
+      S3A -->|Deployed model artifacts| MODEL
+      EVENT --> VIEW["Dashboard / annotated video"]
+      EVENT --> TG["Telegram + evidence snapshot"]
+      EVENT --> SNS["Amazon SNS"]
+    end
+    SNS --> CARE["Caregiver email"]
 ```
 
 ### Main components
