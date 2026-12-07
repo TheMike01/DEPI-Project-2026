@@ -70,6 +70,19 @@ The browser sends JPEG frames through a WebSocket connection. The server limits 
 
 ![Fall Detection analysis result](docs/screenshots/fall_detected.png)
 
+## Project media
+
+### Detection examples
+- [Outdoor fall-detection screenshot](docs/screenshots/fall-detection-outdoor.png)
+- [Hospital fall-detection screenshot](docs/screenshots/fall-detection-hospital.jpg)
+
+### Architecture reference
+- [AWS architecture reference image](docs/architecture/aws-architecture-reference.jpg)
+- [System architecture diagram (SVG)](docs/architecture.svg)
+
+### Project explainer
+- [30-second animated project explainer](docs/media/project-explainer.mp4)
+
 ## AWS services
 
 The project uses the following AWS services. Optional notebook-only features are labelled separately from the deployed application.
