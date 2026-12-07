@@ -46,7 +46,7 @@
 
 <rect x="794" y="210" width="510" height="190" rx="16" class="awsbox"/>
 <text x="820" y="247" class="h">Amazon SageMaker AI · CPU notebook</text>
-<text x="820" y="282" class="b">Data audit → video-level split → window creation</text>
+<text x="820" y="282" class="b">IAM execution role · Data audit · Video split</text>
 <text x="820" y="309" class="sm">70% train · 15% validation · 15% test</text>
 <text x="820" y="337" class="sm">Feature engineering → ExtraTreesClassifier</text>
 <text x="820" y="372" class="tiny">300 trees · class_weight=balanced_subsample · CPU</text>
@@ -174,7 +174,7 @@
 <text x="1388" y="1102" class="b">Publish event notification to configured topic</text>
 <text x="1388" y="1130" class="sm">Email subscribers receive the message</text>
 <text x="1388" y="1158" class="sm">SNS acceptance ≠ proof of email delivery</text>
-<text x="1388" y="1190" class="tiny">fall_alerts.py · existing SNS topic</text>
+<text x="1388" y="1190" class="tiny">SNS topic · Polly optional for notebook voice</text>
 
 <!-- outputs connectors -->
 <path d="M1744 872V920H260V1030" class="line"/>

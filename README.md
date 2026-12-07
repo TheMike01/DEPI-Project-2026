@@ -8,7 +8,7 @@
 <p align="center">
   <a href="https://github.com/TheMike01/DEPI-Project-2026/actions/workflows/validate.yml"><img src="https://github.com/TheMike01/DEPI-Project-2026/actions/workflows/validate.yml/badge.svg?branch=main" alt="Repository checks"></a>
   <img src="https://img.shields.io/badge/Python-3.11-blue?logo=python&logoColor=white" alt="Python 3.11">
-  <img src="https://img.shields.io/badge/AWS-EC2%20%7C%20SNS-orange?logo=amazonaws&logoColor=white" alt="AWS">
+  <img src="https://img.shields.io/badge/AWS-EC2%20%7C%20S3%20%7C%20SageMaker%20%7C%20IAM%20%7C%20SNS-orange?logo=amazonaws&logoColor=white" alt="AWS services">
   <img src="https://img.shields.io/badge/Interface-Streamlit-red?logo=streamlit&logoColor=white" alt="Streamlit">
   <img src="https://img.shields.io/badge/Status-Academic%20Prototype-informational" alt="Academic prototype">
 </p>
@@ -69,6 +69,23 @@ The browser sends JPEG frames through a WebSocket connection. The server limits 
 ### Recorded-video detection result
 
 ![Fall Detection analysis result](docs/screenshots/fall_detected.png)
+
+## AWS services
+
+The project uses the following AWS services. Optional notebook-only features are labelled separately from the deployed application.
+
+| AWS service | How it is used | Scope |
+|---|---|---|
+| **Amazon EC2** | Hosts the Streamlit dashboard, FastAPI live-camera receiver, inference pipeline, and Caddy reverse proxy. | Deployed application |
+| **Amazon S3** | Stores the training keypoint dataset and versioned model/configuration artifacts; the training workflow reads and writes objects here. | Training and artifact storage |
+| **Amazon SageMaker** | Provides the CPU notebook environment used for dataset preparation, model training, validation, evaluation, and artifact export. No hosted inference endpoint is required. | Model development |
+| **AWS IAM** | Supplies role-based permissions for notebook and AWS service access; the project avoids hard-coded AWS access keys. | Access control |
+| **Amazon SNS** | Publishes confirmed-event notifications to an existing topic with configured email subscribers; SMS is possible if an SMS subscription is configured. | Notifications |
+| **Amazon Polly** | Optional notebook alarm voice. The notebook can fall back to its built-in two-tone siren. It is not required by the EC2 live application. | Optional notebook feature |
+
+**Not part of the deployed architecture:** AWS Lambda, Amazon CloudWatch, SageMaker Model Registry, and a SageMaker real-time endpoint are not used by the current project workflow. Telegram is an external Bot API integration, not an AWS service.
+
+---
 
 ## System architecture
 
