@@ -81,6 +81,58 @@ def telegram(msg):
             pass
     return f"{ok}/{len(ids)} delivered"
 
+
+def telegram_photo(photo_jpeg, caption):
+    tok = secret("TELEGRAM_BOT_TOKEN").strip()
+    ids = [c.strip() for c in secret("TELEGRAM_CHAT_IDS").split(",") if c.strip()]
+    if not tok or not ids:
+        return "not configured"
+
+    ok = 0
+    for cid in ids:
+        boundary = "----FallDetectionTelegramBoundary"
+        parts = []
+        for name, value in [("chat_id", cid), ("caption", caption)]:
+            parts.append(
+                f"--{boundary}\r\n"
+                f'Content-Disposition: form-data; name="{name}"\r\n\r\n'
+                f"{value}\r\n"
+            .encode()
+            )
+        parts.append(
+            f"--{boundary}\r\n"
+            'Content-Disposition: form-data; name="photo"; filename="fall_evidence.jpg"\r\n'
+            "Content-Type: image/jpeg\r\n\r\n".encode()
+            + photo_jpeg + b"\r\n"
+        )
+        body = b"".join(parts) + f"--{boundary}--\r\n".encode()
+        try:
+            req = urllib.request.Request(
+                f"https://api.telegram.org/bot{tok}/sendPhoto",
+                data=body,
+                headers={"Content-Type": f"multipart/form-data; boundary={boundary}"}
+            )
+            with urllib.request.urlopen(req, timeout=20) as r:
+                ok += bool(json.loads(r.read()).get("ok"))
+        except Exception as exc:
+            print("Telegram photo failed:", type(exc).__name__, flush=True)
+
+    return f"{ok}/{len(ids)} delivered"
+
+
+def video_frame_jpeg(video_path, seconds):
+    cap = cv2.VideoCapture(str(video_path))
+    try:
+        cap.set(cv2.CAP_PROP_POS_MSEC, max(0.0, float(seconds)) * 1000.0)
+        ok, frame = cap.read()
+        if not ok:
+            return None
+        ok, encoded = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 85])
+        return encoded.tobytes() if ok else None
+    finally:
+        cap.release()
+
+
 def email(subject, msg):
     r = fa.send_sns(secret("SNS_TOPIC_ARN"), subject, msg)
     return "accepted by SNS" if r["ok"] else "failed"
@@ -263,6 +315,18 @@ if video_path:
             alert_results = []
             if send_tg:
                 alert_results.append(("Telegram", telegram(msg)))
+                for e in events[:5]:
+                    photo = video_frame_jpeg(out_web, e["confirm_s"])
+                    if photo:
+                        caption = (
+                            f"📸 Fall evidence — {label}\\n"
+                            f"Person #{e['id']} | {e['confirm_s']:.1f}s | "
+                            f"Score: {e['peak_score']:.2f}"
+                        )
+                        result = telegram_photo(photo, caption)
+                    else:
+                        result = "could not extract evidence frame"
+                    alert_results.append((f"Telegram photo — person #{e['id']}", result))
             if send_em:
                 alert_results.append((
                     "Email", email("EMERGENCY: possible fall detected", msg)

@@ -88,7 +88,7 @@ def telegram_send(msg, photo_jpeg=None):
         except Exception as exc:
             print("telegram text failed:", type(exc).__name__)
             continue
-        if photo_jpeg and False:  # temporarily disabled; change False to True to re-enable
+        if photo_jpeg and True:  # temporarily disabled; change False to True to re-enable
             try:
                 body, ctype = _multipart({"chat_id": cid, "caption": "Evidence snapshot"},
                                          "photo", "fall.jpg", photo_jpeg)
