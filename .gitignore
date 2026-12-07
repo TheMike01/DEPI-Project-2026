@@ -48,3 +48,10 @@ test_live_debug.py
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Keep historical snapshots and one-off UI patch scripts out of the repository root
+/*.backup-*
+/*.before-*
+/dashboard_patch.py
+/improve_ui.py
+/polish_ui.py

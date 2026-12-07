@@ -145,7 +145,12 @@ The following values are taken from the checked-in `artifacts/evaluation_metrics
 │   ├── feature_config.json
 │   ├── keypoint_schema.json
 │   └── training_metadata.json
+├── archive/
+│   ├── backups/
+│   └── legacy-tools/
 └── docs/
+    ├── architecture.svg
+    ├── architecture-image-prompt.md
     └── screenshots/
         ├── app_interface.png
         └── fall_detected.png
