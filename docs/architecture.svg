@@ -46,7 +46,7 @@
 
 <rect x="794" y="210" width="510" height="190" rx="16" class="awsbox"/>
 <text x="820" y="247" class="h">Amazon SageMaker AI · CPU notebook</text>
-<text x="820" y="282" class="b">IAM execution role · Data audit · Video split</text>
+<text x="820" y="282" class="b">IAM role · CloudFormation lab setup</text>
 <text x="820" y="309" class="sm">70% train · 15% validation · 15% test</text>
 <text x="820" y="337" class="sm">Feature engineering → ExtraTreesClassifier</text>
 <text x="820" y="372" class="tiny">300 trees · class_weight=balanced_subsample · CPU</text>
