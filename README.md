@@ -84,7 +84,7 @@ The project uses the following AWS services. Optional notebook-only features are
 | **Amazon SNS** | Publishes confirmed-event notifications to an existing topic with configured email subscribers; SMS is possible if an SMS subscription is configured. | Notifications |
 | **Amazon Polly** | Optional notebook alarm voice. The notebook can fall back to its built-in two-tone siren. It is not required by the EC2 live application. | Optional notebook feature |
 
-**Not part of the deployed architecture:** AWS Lambda, Amazon CloudWatch, SageMaker Model Registry, and a SageMaker real-time endpoint are not used by the current project workflow. Telegram is an external Bot API integration, not an AWS service.
+Telegram notifications use the external Telegram Bot API; they are separate from AWS SNS.
 
 ---
 
