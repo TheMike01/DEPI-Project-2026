@@ -1,0 +1,15 @@
+# Local .terraform directory
+.terraform/
+*.tfstate
+*.tfstate.*
+*.backup
+
+# Crash log files
+crash.log
+crash.*.log
+
+# Ignore override files if you use them
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
